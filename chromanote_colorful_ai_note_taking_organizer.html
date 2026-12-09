@@ -1,0 +1,2113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ChromaNote — Colorful AI Note-Taking & Autonomous Meeting Organizer</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            coral: '#FF6B6B',
+            violet: '#7C3AED',
+            amber: '#F59E0B',
+            emerald: '#10B981',
+            cyan: '#06B6D4',
+            rose: '#EC4899',
+            indigo: '#4F46E5',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom Scrollbars & Vibrant Mesh Styles */
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #FAF9FF;
+      color: #18181B;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* Vibrant Top Mesh Banner */
+    .chroma-mesh-header {
+      background: 
+        radial-gradient(at 0% 0%, rgba(255, 107, 107, 0.28) 0px, transparent 50%),
+        radial-gradient(at 35% 10%, rgba(124, 58, 237, 0.25) 0px, transparent 50%),
+        radial-gradient(at 70% 0%, rgba(6, 182, 212, 0.26) 0px, transparent 50%),
+        radial-gradient(at 100% 20%, rgba(245, 158, 11, 0.25) 0px, transparent 50%),
+        radial-gradient(at 50% 100%, rgba(236, 72, 153, 0.16) 0px, transparent 60%),
+        #FFFFFF;
+    }
+
+    .chroma-gradient-btn {
+      background: linear-gradient(135deg, #FF6B6B 0%, #EC4899 35%, #7C3AED 75%, #4F46E5 100%);
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .chroma-gradient-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 24px -6px rgba(124, 58, 237, 0.42);
+    }
+    .chroma-gradient-btn:active {
+      transform: translateY(0);
+    }
+
+    /* Masonry Layout for Desktop & Tablet */
+    .masonry-grid {
+      column-count: 1;
+      column-gap: 1.25rem;
+    }
+    @media (min-width: 640px) {
+      .masonry-grid {
+        column-count: 2;
+      }
+    }
+    @media (min-width: 1150px) {
+      .masonry-grid {
+        column-count: 3;
+      }
+    }
+    @media (min-width: 1500px) {
+      .masonry-grid {
+        column-count: 4;
+      }
+    }
+
+    .masonry-item {
+      break-inside: avoid;
+      margin-bottom: 1.25rem;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+    }
+    .masonry-item:hover {
+      transform: translateY(-4px);
+    }
+
+    /* Waveform Bars Animation */
+    @keyframes soundWave {
+      0%, 100% { height: 10px; }
+      50% { height: 42px; }
+    }
+    .wave-bar {
+      animation: soundWave 0.9s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(2n) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3n) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4n) { animation-delay: 0.45s; }
+    .wave-bar:nth-child(5n) { animation-delay: 0.2s; }
+
+    .wave-paused .wave-bar {
+      animation: none !important;
+      height: 8px !important;
+      transition: height 0.3s ease;
+    }
+
+    /* Subtle Pulse Ring for Live Scribe */
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.85; }
+      70% { transform: scale(1.45); opacity: 0; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+    .pulse-ring::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      background: inherit;
+      z-index: -1;
+      animation: pulseRing 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    /* Hide scrollbars on horizontal pill bars */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Image Fallback Gradient */
+    .img-fallback-bg {
+      background: linear-gradient(135deg, #FF6B6B 0%, #F59E0B 45%, #7C3AED 100%);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-violet/20 selection:text-violet">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2.5 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Top Navigation & Vibrant Studio Banner -->
+  <header class="chroma-mesh-header border-b border-violet/10 sticky top-0 z-30 backdrop-blur-xl bg-white/85">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        
+        <!-- Brand Identity -->
+        <div class="flex items-center gap-3">
+          <button id="mobile-menu-btn" onclick="toggleSidebar()" class="lg:hidden p-2.5 rounded-xl bg-white shadow-sm border border-slate-200/80 text-slate-700 hover:bg-slate-50 active:scale-95 transition">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          
+          <div class="flex items-center gap-3 cursor-pointer" onclick="resetFilters()">
+            <div class="w-10 h-10 rounded-2xl chroma-gradient-btn flex items-center justify-center text-white shadow-lg shadow-violet/25">
+              <i data-lucide="sparkles" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-slate-900 via-violet to-rose bg-clip-text text-transparent">
+                  ChromaNote
+                </h1>
+                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald/15 text-emerald border border-emerald/25">
+                  AI AUTO-SCRIBE
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 hidden sm:block">Vibrant notes & autonomous meeting intelligence</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Search Input -->
+        <div class="order-3 md:order-2 w-full md:w-auto md:flex-1 md:max-w-md lg:max-w-lg">
+          <div class="relative group">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 group-focus-within:text-violet absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors"></i>
+            <input 
+              id="global-search" 
+              type="text" 
+              placeholder="Search notes, meeting summaries, tags, or action items..." 
+              oninput="handleSearch(this.value)"
+              class="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-white/90 border border-slate-200/90 text-sm text-slate-800 placeholder-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-violet/30 focus:border-violet transition-all"
+            />
+            <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Action Buttons -->
+        <div class="order-2 md:order-3 flex items-center gap-2 sm:gap-2.5">
+          <!-- Autonomous Meeting Scribe Trigger -->
+          <button 
+            onclick="openMeetingScribe()" 
+            class="relative flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-2xl bg-gradient-to-r from-coral via-rose to-amber text-white font-bold text-xs sm:text-sm shadow-md shadow-rose/25 hover:shadow-lg hover:shadow-rose/35 hover:-translate-y-0.5 active:translate-y-0 transition-all"
+          >
+            <span class="relative flex h-2.5 w-2.5">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-white"></span>
+            </span>
+            <i data-lucide="mic" class="w-4 h-4"></i>
+            <span>Auto-Meeting Scribe</span>
+          </button>
+
+          <!-- New Note Button -->
+          <button 
+            onclick="openNoteEditor()" 
+            class="flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-2xl chroma-gradient-btn text-white font-bold text-xs sm:text-sm shadow-md"
+          >
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">New Note</span>
+          </button>
+
+          <!-- Export Backup Button -->
+          <button 
+            onclick="exportNotesJSON()" 
+            title="Download Notes & Tasks Backup"
+            class="p-2.5 rounded-2xl bg-white border border-slate-200/90 text-slate-600 hover:text-violet hover:border-violet/40 shadow-sm transition-all"
+          >
+            <i data-lucide="download" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <div class="flex-1 max-w-[1600px] w-full mx-auto flex relative">
+    
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <!-- Left Sidebar: Folders, Color Filters & Quick Stats -->
+    <aside id="app-sidebar" class="fixed lg:sticky top-0 lg:top-[73px] left-0 z-40 lg:z-10 h-screen lg:h-[calc(100vh-73px)] w-72 bg-white/95 lg:bg-transparent backdrop-blur-xl lg:backdrop-blur-none border-r border-slate-200/70 p-5 flex flex-col justify-between overflow-y-auto -translate-x-full lg:translate-x-0 transition-transform duration-300">
+      
+      <div class="space-y-6">
+        <!-- Mobile Header Inside Drawer -->
+        <div class="flex items-center justify-between lg:hidden pb-2 border-b border-slate-100">
+          <span class="font-extrabold text-lg text-slate-900">Workspace</span>
+          <button onclick="toggleSidebar()" class="p-2 rounded-xl bg-slate-100 text-slate-600">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Colorful Productivity Pulse Card -->
+        <div class="rounded-3xl p-4 text-white relative overflow-hidden shadow-lg shadow-indigo/15" style="background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 52%, #EC4899 100%);">
+          <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/15 blur-md"></div>
+          <div class="absolute -left-4 -bottom-6 w-20 h-20 rounded-full bg-amber/30 blur-md"></div>
+          <div class="relative z-10">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-white/85">Today's Momentum</span>
+              <i data-lucide="zap" class="w-4 h-4 text-amber-300"></i>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-3">
+              <div class="bg-white/15 backdrop-blur-md rounded-2xl p-2.5">
+                <div id="stat-notes-count" class="text-2xl font-extrabold">0</div>
+                <div class="text-[11px] text-white/80 font-medium">Total Notes</div>
+              </div>
+              <div class="bg-white/15 backdrop-blur-md rounded-2xl p-2.5">
+                <div id="stat-tasks-count" class="text-2xl font-extrabold">0</div>
+                <div class="text-[11px] text-white/80 font-medium">Open Tasks</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notebooks / Folders Navigation -->
+        <div>
+          <div class="px-2 mb-2 flex items-center justify-between">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Notebooks</span>
+            <button onclick="resetFilters()" class="text-[11px] font-semibold text-violet hover:underline">Reset</button>
+          </div>
+          <nav id="folder-nav" class="space-y-1">
+            <!-- Rendered by JS -->
+          </nav>
+        </div>
+
+        <!-- Color Palette Swatch Filter -->
+        <div>
+          <div class="px-2 mb-2.5 flex items-center justify-between">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Filter by Mood Color</span>
+            <span id="active-color-label" class="text-[11px] font-semibold text-slate-500">All</span>
+          </div>
+          <div id="color-filter-grid" class="flex flex-wrap gap-2 px-1">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Quick Action -->
+      <div class="pt-5 mt-6 border-t border-slate-200/70">
+        <button onclick="openMeetingScribe()" class="w-full p-3.5 rounded-2xl bg-gradient-to-r from-emerald/15 via-cyan/15 to-violet/15 border border-emerald/30 hover:border-emerald/60 text-left transition-all group">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-emerald text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+              <i data-lucide="bot" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="text-xs font-extrabold text-slate-900">Hands-Free Meeting Mode</div>
+              <div class="text-[11px] text-slate-600">Let AI listen & take notes</div>
+            </div>
+          </div>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Feed -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+      
+      <!-- Editorial Inspiration Banner with Curated Photography -->
+      <section class="relative rounded-3xl overflow-hidden shadow-md border border-white/60 min-h-[165px] sm:min-h-[190px] flex items-end img-fallback-bg">
+        <img 
+          id="hero-banner-img"
+          src="https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=1600&q=80" 
+          alt="Colorful Creative Workspace" 
+          onerror="this.style.display='none'"
+          class="absolute inset-0 w-full h-full object-cover object-center"
+        />
+        <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-indigo-950/65 to-rose-950/35"></div>
+        
+        <div class="relative z-10 w-full p-5 sm:p-7 flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div class="max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white text-xs font-semibold mb-2.5">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span id="greeting-date">Creative Studio & Smart Organizer</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">
+              Capture every spark. Let AI scribe your meetings.
+            </h2>
+            <p class="text-xs sm:text-sm text-white/85 mt-1.5 max-w-xl">
+              Color-code ideas, attach inspiring photography, or turn on the Autonomous Meeting Scribe to automatically summarize discussions and extract action items.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button onclick="openMeetingScribe(true)" class="px-4 py-2.5 rounded-2xl bg-white text-slate-900 hover:bg-amber-50 font-bold text-xs sm:text-sm shadow-lg flex items-center gap-2 transition">
+              <i data-lucide="play-circle" class="w-4 h-4 text-coral"></i>
+              <span>Try Live Meeting Demo</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Instant Quick-Capture Bar -->
+      <section class="bg-white rounded-3xl p-3 sm:p-4 shadow-sm border border-slate-200/80 transition-all focus-within:ring-2 focus-within:ring-violet/25 focus-within:border-violet/50">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div class="flex items-center gap-3 flex-1">
+            <div id="quick-color-indicator" class="w-4 h-4 rounded-full bg-violet shrink-0 ring-4 ring-violet/15 transition-colors"></div>
+            <input 
+              id="quick-note-input" 
+              type="text" 
+              placeholder="Jot down a quick thought, reminder, or meeting idea... (Press Enter to save)" 
+              onkeydown="if(event.key === 'Enter') saveQuickNote()"
+              class="w-full text-sm sm:text-base font-medium text-slate-800 placeholder-slate-400 focus:outline-none bg-transparent"
+            />
+          </div>
+
+          <div class="flex items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+            <!-- Quick Color Dots -->
+            <div id="quick-color-dots" class="flex items-center gap-1.5 mr-1">
+              <!-- Populated via JS -->
+            </div>
+
+            <button onclick="openMeetingScribe()" title="Record Voice / Auto-Scribe" class="p-2.5 rounded-xl bg-rose/10 text-rose hover:bg-rose hover:text-white transition-colors">
+              <i data-lucide="mic" class="w-4 h-4"></i>
+            </button>
+
+            <button onclick="saveQuickNote()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-violet text-white text-xs sm:text-sm font-bold transition-colors flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- View Switcher & Active Filter Pills -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- View Tabs -->
+        <div class="inline-flex p-1.5 rounded-2xl bg-white border border-slate-200/80 shadow-xs self-start">
+          <button onclick="switchView('grid')" id="tab-grid" class="view-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-violet text-white shadow-sm">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+            <span>Colorful Notes</span>
+          </button>
+          <button onclick="switchView('tasks')" id="tab-tasks" class="view-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition-all">
+            <i data-lucide="check-square" class="w-4 h-4"></i>
+            <span>Action Organizer</span>
+            <span id="tab-tasks-badge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-coral/15 text-coral font-extrabold">0</span>
+          </button>
+          <button onclick="switchView('gallery')" id="tab-gallery" class="view-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition-all">
+            <i data-lucide="image" class="w-4 h-4"></i>
+            <span>Photo & Mood Board</span>
+          </button>
+        </div>
+
+        <!-- Active Filter Status & Pinned Toggle -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="pinned-filter-btn" onclick="togglePinnedFilter()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200/90 text-xs font-bold text-slate-600 hover:border-amber hover:text-amber transition-all">
+            <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+            <span>Pinned Only</span>
+          </button>
+          <div id="active-filter-summary" class="text-xs font-semibold text-slate-500 px-2">
+            Showing all notes
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 1: COLORFUL MASONRY NOTES GRID -->
+      <section id="view-grid" class="space-y-6">
+        <div id="notes-masonry-container" class="masonry-grid">
+          <!-- Note cards injected dynamically -->
+        </div>
+        
+        <div id="empty-notes-state" class="hidden text-center py-16 px-4 bg-white rounded-3xl border border-dashed border-slate-300">
+          <div class="w-16 h-16 rounded-3xl bg-violet/10 text-violet flex items-center justify-center mx-auto mb-4">
+            <i data-lucide="sparkles" class="w-8 h-8"></i>
+          </div>
+          <h3 class="text-lg font-extrabold text-slate-900">No notes match this filter</h3>
+          <p class="text-sm text-slate-500 max-w-md mx-auto mt-1">Try clearing your search or color filters, or launch the Auto-Meeting Scribe to generate a new note automatically.</p>
+          <div class="mt-5 flex items-center justify-center gap-3">
+            <button onclick="resetFilters()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">Show All Notes</button>
+            <button onclick="openNoteEditor()" class="px-4 py-2.5 rounded-xl chroma-gradient-btn text-white text-xs font-bold">Create Note</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: TASK & ACTION ITEM ORGANIZER -->
+      <section id="view-tasks" class="hidden space-y-5">
+        <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="list-checks" class="w-5 h-5 text-emerald"></i>
+              <span>Unified Action Items & Task Hub</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">Every action item captured by the AI Meeting Scribe or added inside your notes syncs here automatically.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="new-standalone-task" type="text" placeholder="Add a quick task..." onkeydown="if(event.key==='Enter') addStandaloneTask()" class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald" />
+            <button onclick="addStandaloneTask()" class="px-4 py-2 rounded-xl bg-emerald hover:bg-emerald/90 text-white text-xs sm:text-sm font-bold shrink-0 transition">
+              + Add Task
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Open Tasks Column -->
+          <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-coral"></span>
+                <h4 class="font-extrabold text-sm text-slate-900">To Do & In Progress</h4>
+              </div>
+              <span id="open-tasks-pill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-coral/15 text-coral">0</span>
+            </div>
+            <div id="open-tasks-list" class="space-y-2.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Completed Tasks Column -->
+          <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-emerald"></span>
+                <h4 class="font-extrabold text-sm text-slate-900">Completed</h4>
+              </div>
+              <span id="done-tasks-pill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald/15 text-emerald">0</span>
+            </div>
+            <div id="done-tasks-list" class="space-y-2.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: PHOTO & MOOD GALLERY -->
+      <section id="view-gallery" class="hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">Visual Inspiration & Photo Notes</h3>
+            <p class="text-xs text-slate-500">Explore notes enriched with curated photography or attach a cover photo to any note.</p>
+          </div>
+          <button onclick="openNoteEditor()" class="px-4 py-2 rounded-xl bg-violet text-white text-xs font-bold hover:bg-violet/90 transition">
+            + Create Visual Note
+          </button>
+        </div>
+        <div id="photo-gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: AUTONOMOUS AI MEETING SCRIBE STUDIO                          -->
+  <!-- ===================================================================== -->
+  <div id="meeting-scribe-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-slate-950/65 backdrop-blur-md overflow-y-auto">
+    <div class="bg-white w-full max-w-3xl rounded-3xl shadow-2xl border border-white/40 overflow-hidden my-auto animate-[fadeIn_0.2s_ease-out]">
+      
+      <!-- Vibrant Studio Header -->
+      <div class="p-5 sm:p-6 text-white relative overflow-hidden" style="background: linear-gradient(135deg, #FF6B6B 0%, #EC4899 45%, #7C3AED 100%);">
+        <div class="flex items-start justify-between gap-4 relative z-10">
+          <div class="flex items-center gap-3.5">
+            <div id="scribe-mic-badge" class="relative w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/30">
+              <i data-lucide="mic" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-xl font-extrabold tracking-tight">Autonomous Meeting Scribe</h2>
+                <span id="scribe-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-white text-rose uppercase tracking-wide">
+                  Ready
+                </span>
+              </div>
+              <p class="text-xs sm:text-sm text-white/90 mt-0.5">
+                Takes notes automatically while you talk—extracting summaries, decisions & tasks.
+              </p>
+            </div>
+          </div>
+
+          <button onclick="closeMeetingScribe()" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Live Waveform & Timer Bar -->
+        <div class="mt-5 bg-slate-950/25 backdrop-blur-md rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 border border-white/15">
+          <div class="flex items-center gap-3">
+            <div id="scribe-waveform" class="wave-paused flex items-center gap-1 h-10 px-2">
+              <span class="wave-bar w-1 bg-amber-300 rounded-full"></span>
+              <span class="wave-bar w-1 bg-white rounded-full"></span>
+              <span class="wave-bar w-1 bg-cyan-300 rounded-full"></span>
+              <span class="wave-bar w-1 bg-white rounded-full"></span>
+              <span class="wave-bar w-1 bg-emerald-300 rounded-full"></span>
+              <span class="wave-bar w-1 bg-white rounded-full"></span>
+              <span class="wave-bar w-1 bg-amber-300 rounded-full"></span>
+              <span class="wave-bar w-1 bg-white rounded-full"></span>
+            </div>
+            <div>
+              <div id="scribe-timer" class="font-mono text-lg font-bold text-white">00:00</div>
+              <div id="scribe-substatus" class="text-[11px] text-white/80">Choose live mic or simulated meeting</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-start-mic" onclick="startRealSpeechRecognition()" class="px-3.5 py-2 rounded-xl bg-white text-slate-900 hover:bg-amber-50 font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="mic" class="w-3.5 h-3.5 text-coral"></i>
+              <span>Start Live Mic</span>
+            </button>
+            <button id="btn-simulate-meeting" onclick="startSimulatedMeeting()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>Simulate Live Meeting</span>
+            </button>
+            <button id="btn-stop-scribe" onclick="stopScribeCapture()" class="hidden px-3.5 py-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 font-extrabold text-xs flex items-center gap-1.5 transition">
+              <i data-lucide="square" class="w-3.5 h-3.5 text-coral"></i>
+              <span>Pause</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transcript & Autonomous Synthesis Body -->
+      <div class="p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <i data-lucide="file-text" class="w-3.5 h-3.5 text-violet"></i>
+            <span>Live Captured Transcript (Editable)</span>
+          </label>
+          <button onclick="clearTranscript()" class="text-xs font-semibold text-slate-400 hover:text-coral transition">Clear</button>
+        </div>
+
+        <textarea 
+          id="scribe-transcript-box" 
+          rows="7" 
+          placeholder="Speak into your microphone, click 'Simulate Live Meeting' to watch AI listen to a real product planning call, or paste raw meeting notes here..."
+          class="w-full p-4 rounded-2xl bg-slate-50 border border-slate-200/90 text-sm text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-violet/30 focus:border-violet resize-none"
+        ></textarea>
+
+        <!-- AI Processing Banner -->
+        <div id="scribe-ai-loading" class="hidden p-4 rounded-2xl bg-gradient-to-r from-violet/10 via-rose/10 to-amber/10 border border-violet/25 flex items-center gap-3">
+          <div class="w-6 h-6 border-3 border-violet border-t-transparent rounded-full animate-spin shrink-0"></div>
+          <div>
+            <div class="text-xs font-extrabold text-violet">AI Scribe is structuring your meeting notes...</div>
+            <div class="text-[11px] text-slate-600">Generating executive summary, key takeaways, decisions, and action items.</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
+          <div class="text-xs text-slate-500 flex items-center gap-1.5">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald"></i>
+            <span>Auto-saves to <strong>Meetings</strong> notebook & syncs tasks</span>
+          </div>
+
+          <button id="btn-synthesize-meeting" onclick="synthesizeMeetingNotes()" class="px-5 py-3 rounded-2xl chroma-gradient-btn text-white font-extrabold text-sm shadow-lg flex items-center justify-center gap-2">
+            <i data-lucide="wand-2" class="w-4 h-4"></i>
+            <span>Generate Structured AI Note</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: RICH COLORFUL NOTE EDITOR & PHOTO STUDIO                     -->
+  <!-- ===================================================================== -->
+  <div id="note-editor-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-slate-950/65 backdrop-blur-md overflow-y-auto">
+    <div id="editor-card-shell" class="bg-white w-full max-w-3xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto transition-colors duration-300">
+      
+      <!-- Optional Cover Photo Preview Banner -->
+      <div id="editor-cover-preview" class="relative h-44 w-full hidden img-fallback-bg">
+        <img id="editor-cover-img" src="" alt="Note Cover" onerror="this.style.display='none'" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20"></div>
+        <button onclick="removeEditorCover()" class="absolute top-3 right-3 px-3 py-1.5 rounded-xl bg-black/55 hover:bg-black/75 text-white text-xs font-bold backdrop-blur-md flex items-center gap-1.5 transition">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span>Remove Cover</span>
+        </button>
+      </div>
+
+      <!-- Editor Top Toolbar -->
+      <div class="px-5 sm:px-6 pt-5 pb-3 flex items-center justify-between gap-3 border-b border-black/5">
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="editor-folder" class="px-3 py-1.5 rounded-xl bg-white/80 border border-slate-200/90 text-xs font-bold text-slate-700 focus:outline-none focus:border-violet">
+            <option value="Meetings">🎙️ Meetings</option>
+            <option value="Personal">🌈 Personal</option>
+            <option value="Creative">🎨 Creative</option>
+            <option value="Projects">🚀 Projects</option>
+            <option value="Travel">✈️ Travel</option>
+          </select>
+
+          <button id="editor-pin-btn" onclick="toggleEditorPin()" class="px-3 py-1.5 rounded-xl bg-white/80 border border-slate-200/90 text-xs font-bold text-slate-600 hover:text-amber flex items-center gap-1.5 transition">
+            <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+            <span>Pin</span>
+          </button>
+
+          <button onclick="togglePhotoPicker()" class="px-3 py-1.5 rounded-xl bg-white/80 border border-slate-200/90 text-xs font-bold text-slate-700 hover:text-violet flex items-center gap-1.5 transition">
+            <i data-lucide="image" class="w-3.5 h-3.5 text-rose"></i>
+            <span>Cover Photo</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="editor-delete-btn" onclick="deleteCurrentNote()" class="hidden p-2 rounded-xl bg-rose/10 text-rose hover:bg-rose hover:text-white transition" title="Delete Note">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+          <button onclick="closeNoteEditor()" class="p-2 rounded-xl bg-black/5 hover:bg-black/10 text-slate-700 transition">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Curated Photography Picker Drawer -->
+      <div id="photo-picker-drawer" class="hidden px-5 sm:px-6 py-4 bg-slate-50/90 border-b border-slate-200/70">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Choose Curated Editorial Photo</span>
+          <button onclick="togglePhotoPicker()" class="text-xs font-bold text-violet">Done</button>
+        </div>
+        <div id="curated-photo-options" class="grid grid-cols-4 sm:grid-cols-7 gap-2">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+
+      <!-- Main Editor Fields -->
+      <div class="p-5 sm:p-6 space-y-4">
+        <input 
+          id="editor-title" 
+          type="text" 
+          placeholder="Give your note a brilliant title..." 
+          class="w-full text-xl sm:text-2xl font-extrabold text-slate-900 placeholder-slate-400 bg-transparent focus:outline-none"
+        />
+
+        <textarea 
+          id="editor-content" 
+          rows="8" 
+          placeholder="Write freely, paste rough notes, or click 'AI Magic Organize' below to structure everything automatically..."
+          class="w-full text-sm sm:text-base text-slate-800 placeholder-slate-400 bg-transparent leading-relaxed focus:outline-none resize-none"
+        ></textarea>
+
+        <!-- Action Items Inside Note -->
+        <div class="bg-white/75 backdrop-blur-xs rounded-2xl p-3.5 border border-black/5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+              <i data-lucide="check-square" class="w-3.5 h-3.5 text-emerald"></i>
+              <span>Linked Action Items & Checklists</span>
+            </span>
+            <div class="flex items-center gap-1.5">
+              <input id="editor-new-task-input" type="text" placeholder="Add task..." onkeydown="if(event.key==='Enter') addEditorTask()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs focus:outline-none focus:border-violet" />
+              <button onclick="addEditorTask()" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-violet transition">+</button>
+            </div>
+          </div>
+          <div id="editor-tasks-list" class="space-y-1.5 max-h-36 overflow-y-auto">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Tags Input -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <i data-lucide="tag" class="w-4 h-4 text-slate-400"></i>
+          <input 
+            id="editor-tags" 
+            type="text" 
+            placeholder="Tags separated by commas (e.g. design, Q4, inspiration)" 
+            class="flex-1 text-xs font-medium text-slate-700 placeholder-slate-400 bg-white/70 px-3 py-2 rounded-xl border border-slate-200/80 focus:outline-none focus:border-violet"
+          />
+        </div>
+      </div>
+
+      <!-- Editor Footer: Color Swatches, AI Magic Organize & Save -->
+      <div class="px-5 sm:px-6 py-4 bg-white/90 border-t border-black/5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <!-- 8 Vibrant Card Color Themes -->
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-slate-500 mr-1">Card Theme:</span>
+          <div id="editor-color-swatches" class="flex items-center gap-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2">
+          <button id="btn-ai-magic-organize" onclick="aiMagicOrganizeNote()" class="px-3.5 py-2.5 rounded-xl bg-violet/10 hover:bg-violet/20 text-violet font-extrabold text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>AI Magic Organize</span>
+          </button>
+
+          <button onclick="saveNoteFromEditor()" class="px-5 py-2.5 rounded-xl chroma-gradient-btn text-white font-extrabold text-xs sm:text-sm shadow-md">
+            Save Note
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC & AI ENGINE                                         -->
+  <!-- ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. CURATED COLOR PALETTE & EDITORIAL PHOTOGRAPHY
+    // -----------------------------------------------------------------------
+    const COLOR_THEMES = [
+      { id: 'white',   name: 'Pure Cloud',      bg: '#FFFFFF', border: '#E2E8F0', accent: '#4F46E5', badgeBg: 'bg-indigo/10 text-indigo' },
+      { id: 'coral',   name: 'Sunset Coral',    bg: '#FFF1F2', border: '#FECDD3', accent: '#FF6B6B', badgeBg: 'bg-rose/15 text-rose' },
+      { id: 'violet',  name: 'Electric Violet', bg: '#F5F3FF', border: '#DDD6FE', accent: '#7C3AED', badgeBg: 'bg-violet/15 text-violet' },
+      { id: 'amber',   name: 'Marigold Sun',    bg: '#FFFBEB', border: '#FDE68A', accent: '#F59E0B', badgeBg: 'bg-amber/20 text-amber-800' },
+      { id: 'emerald', name: 'Mint Botanical',  bg: '#ECFDF5', border: '#A7F3D0', accent: '#10B981', badgeBg: 'bg-emerald/15 text-emerald-800' },
+      { id: 'cyan',    name: 'Ocean Breeze',    bg: '#ECFEFF', border: '#A5F3FC', accent: '#06B6D4', badgeBg: 'bg-cyan/15 text-cyan-800' },
+      { id: 'rose',    name: 'Blossom Pink',    bg: '#FDF2F8', border: '#FBCFE8', accent: '#EC4899', badgeBg: 'bg-pink-500/15 text-pink-700' },
+      { id: 'indigo',  name: 'Twilight Cobalt', bg: '#EEF2FF', border: '#C7D2FE', accent: '#4F46E5', badgeBg: 'bg-indigo/15 text-indigo' },
+    ];
+
+    const CURATED_PHOTOS = [
+      {
+        id: 'studio',
+        label: 'Creative Palette',
+        url: 'https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'desk',
+        label: 'Sunlit Desk',
+        url: 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'mountain',
+        label: 'Sunrise Peaks',
+        url: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'botanical',
+        label: 'Tropical Leaves',
+        url: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'coast',
+        label: 'Turquoise Coast',
+        url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'coffee',
+        label: 'Coffee & Journal',
+        url: 'https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'architecture',
+        label: 'Pastel Arch',
+        url: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=900&q=80'
+      }
+    ];
+
+    const FOLDERS = [
+      { id: 'All',      name: 'All Notes',       icon: 'layers',      color: 'text-violet' },
+      { id: 'Meetings', name: 'AI Meetings',     icon: 'mic',         color: 'text-coral' },
+      { id: 'Personal', name: 'Personal & Life', icon: 'heart',       color: 'text-rose' },
+      { id: 'Creative', name: 'Creative Studio', icon: 'palette',     color: 'text-amber' },
+      { id: 'Projects', name: 'Work & Projects', icon: 'rocket',      color: 'text-indigo' },
+      { id: 'Travel',   name: 'Travel & Places', icon: 'compass',     color: 'text-emerald' },
+    ];
+
+    // -----------------------------------------------------------------------
+    // 2. INITIAL STATE & SAMPLE DATA
+    // -----------------------------------------------------------------------
+    const STORAGE_KEY = 'chromanote_data_v1';
+
+    const DEFAULT_NOTES = [
+      {
+        id: 'note-1',
+        title: '🎙️ Product Launch Sync — AI Meeting Summary',
+        content: `✨ EXECUTIVE SUMMARY\nThe product and design teams aligned on the Q4 ChromaNote mobile release, locking in the vibrant color-coding system and final QA dates.\n\n📌 KEY TAKEAWAYS\n• Beta testers loved the instant voice-to-note meeting capture.\n• Safari mobile gestures and offline caching passed performance benchmarks.\n• Marketing assets will showcase real customer workflows.\n\n✅ DECISIONS MADE\n• Launch date confirmed for next Tuesday at 10:00 AM.\n• Default workspace will ship with 8 joyful color themes.`,
+        folder: 'Meetings',
+        color: 'violet',
+        coverPhoto: CURATED_PHOTOS[1].url,
+        pinned: true,
+        isAutoMeeting: true,
+        tags: ['ai-scribed', 'product-launch', 'q4'],
+        tasks: [
+          { id: 't-101', text: 'Finalize App Store & Safari preview screenshots (Maya)', done: true },
+          { id: 't-102', text: 'Run final end-to-end voice transcription QA check (Liam)', done: false },
+          { id: 't-103', text: 'Publish release announcement blog post (Sara)', done: false }
+        ],
+        updatedAt: 'Today, 11:20 AM'
+      },
+      {
+        id: 'note-2',
+        title: '🎨 Autumn Brand Color & Photography Moodboard',
+        content: `Exploring warm sunset corals paired with deep cobalt indigo and sunlit botanical photography.\n\nVisual Direction:\n• High-contrast typography with generous rounded corners\n• Tactile color cards that feel like physical stationery\n• Natural daylight photography for calm creative focus`,
+        folder: 'Creative',
+        color: 'coral',
+        coverPhoto: CURATED_PHOTOS[0].url,
+        pinned: true,
+        isAutoMeeting: false,
+        tags: ['design', 'colors', 'moodboard'],
+        tasks: [
+          { id: 't-201', text: 'Export SVG icon pack with rounded stroke caps', done: false }
+        ],
+        updatedAt: 'Yesterday'
+      },
+      {
+        id: 'note-3',
+        title: '✈️ Amalfi Coast & Mediterranean Escape Plan',
+        content: `Morning espresso overlooking turquoise cliffs, coastal boat tours, and sunset lemon grove dinners.\n\nMust-Visit Spots:\n• Ravello cliffside gardens at golden hour\n• Positano ceramic workshops\n• Capri sea caves morning boat excursion`,
+        folder: 'Travel',
+        color: 'cyan',
+        coverPhoto: CURATED_PHOTOS[4].url,
+        pinned: false,
+        isAutoMeeting: false,
+        tags: ['travel', 'summer', 'itinerary'],
+        tasks: [
+          { id: 't-301', text: 'Book coastal ferry tickets online', done: true },
+          { id: 't-302', text: 'Pack linen shirts and waterproof camera pouch', done: false }
+        ],
+        updatedAt: '2 days ago'
+      },
+      {
+        id: 'note-4',
+        title: '🌿 Weekly Mindful Habits & Reading List',
+        content: `Small daily rituals that keep energy high and creative clutter low:\n\n1. 20-minute morning walk without phone notifications\n2. Brain-dump top 3 priorities before opening email\n3. Read 25 pages of "Creative Selection" before bed`,
+        folder: 'Personal',
+        color: 'emerald',
+        coverPhoto: CURATED_PHOTOS[3].url,
+        pinned: false,
+        isAutoMeeting: false,
+        tags: ['wellness', 'habits', 'books'],
+        tasks: [
+          { id: 't-401', text: 'Complete 5-day morning journaling streak', done: false }
+        ],
+        updatedAt: '3 days ago'
+      },
+      {
+        id: 'note-5',
+        title: '🚀 Client Workshop: Interactive Dashboard Revamp',
+        content: `Stakeholders want one-click filtering, faster mobile touch targets, and automated weekly PDF/HTML exports.\n\nNext Sprint Focus:\n• Streamline onboarding to under 30 seconds\n• Add celebratory micro-interactions on task completion`,
+        folder: 'Projects',
+        color: 'amber',
+        coverPhoto: CURATED_PHOTOS[5].url,
+        pinned: false,
+        isAutoMeeting: false,
+        tags: ['client', 'ux', 'sprint'],
+        tasks: [
+          { id: 't-501', text: 'Send interactive prototype link to client team', done: false }
+        ],
+        updatedAt: '4 days ago'
+      }
+    ];
+
+    let state = {
+      notes: [],
+      selectedFolder: 'All',
+      selectedColor: 'all',
+      pinnedOnly: false,
+      searchQuery: '',
+      currentView: 'grid',
+      quickNoteColor: 'violet',
+      // Editor state
+      editingNoteId: null,
+      editorColor: 'violet',
+      editorCoverPhoto: '',
+      editorPinned: false,
+      editorTasks: [],
+      // Meeting Scribe state
+      isRecording: false,
+      recognition: null,
+      simulationInterval: null,
+      timerInterval: null,
+      elapsedSeconds: 0
+    };
+
+    // -----------------------------------------------------------------------
+    // 3. INITIALIZATION & STORAGE
+    // -----------------------------------------------------------------------
+    function initApp() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.notes = parsed;
+          } else {
+            state.notes = DEFAULT_NOTES;
+          }
+        } else {
+          state.notes = DEFAULT_NOTES;
+          saveState();
+        }
+      } catch (e) {
+        state.notes = DEFAULT_NOTES;
+      }
+
+      // Set friendly date in hero banner
+      const dateEl = document.getElementById('greeting-date');
+      if (dateEl) {
+        const now = new Date();
+        dateEl.textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) + ' • Creative Studio';
+      }
+
+      renderSidebar();
+      renderQuickColorDots();
+      renderCuratedPhotoOptions();
+      renderEditorColorSwatches();
+      renderAllViews();
+      lucide.createIcons();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.notes));
+      } catch (e) {
+        console.warn('LocalStorage save failed:', e);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. SIDEBAR & FILTER RENDERING
+    // -----------------------------------------------------------------------
+    function renderSidebar() {
+      // Folder Navigation
+      const folderNav = document.getElementById('folder-nav');
+      folderNav.innerHTML = FOLDERS.map(folder => {
+        const count = folder.id === 'All' 
+          ? state.notes.length 
+          : state.notes.filter(n => n.folder === folder.id).length;
+        const active = state.selectedFolder === folder.id;
+        return `
+          <button 
+            onclick="selectFolder('${folder.id}')" 
+            class="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all ${
+              active 
+                ? 'bg-violet text-white shadow-md shadow-violet/20' 
+                : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
+            }"
+          >
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="${folder.icon}" class="w-4 h-4 ${active ? 'text-white' : folder.color}"></i>
+              <span>${folder.name}</span>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[11px] ${
+              active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+            }">${count}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Color Swatch Filters
+      const colorGrid = document.getElementById('color-filter-grid');
+      const allBtn = `
+        <button 
+          onclick="selectColorFilter('all')" 
+          title="All Colors"
+          class="w-7 h-7 rounded-full border-2 flex items-center justify-center text-[10px] font-extrabold transition-transform hover:scale-110 ${
+            state.selectedColor === 'all' ? 'border-slate-900 scale-110 shadow-sm' : 'border-slate-200'
+          }"
+          style="background: conic-gradient(#FF6B6B, #F59E0B, #10B981, #06B6D4, #7C3AED, #EC4899, #FF6B6B);"
+        ></button>
+      `;
+      const swatches = COLOR_THEMES.map(c => {
+        const active = state.selectedColor === c.id;
+        return `
+          <button 
+            onclick="selectColorFilter('${c.id}')" 
+            title="${c.name}"
+            class="w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 ${
+              active ? 'border-slate-900 scale-110 shadow-sm' : 'border-black/10'
+            }"
+            style="background-color: ${c.id === 'white' ? '#F8FAFC' : c.accent};"
+          ></button>
+        `;
+      }).join('');
+      colorGrid.innerHTML = allBtn + swatches;
+
+      // Update Stats
+      document.getElementById('stat-notes-count').textContent = state.notes.length;
+      const openTasksTotal = state.notes.reduce((acc, note) => acc + (note.tasks || []).filter(t => !t.done).length, 0);
+      document.getElementById('stat-tasks-count').textContent = openTasksTotal;
+      document.getElementById('tab-tasks-badge').textContent = openTasksTotal;
+
+      lucide.createIcons();
+    }
+
+    function selectFolder(folderId) {
+      state.selectedFolder = folderId;
+      renderSidebar();
+      renderAllViews();
+      if (window.innerWidth < 1024) toggleSidebar(false);
+    }
+
+    function selectColorFilter(colorId) {
+      state.selectedColor = colorId;
+      const theme = COLOR_THEMES.find(c => c.id === colorId);
+      document.getElementById('active-color-label').textContent = theme ? theme.name : 'All';
+      renderSidebar();
+      renderAllViews();
+    }
+
+    function togglePinnedFilter() {
+      state.pinnedOnly = !state.pinnedOnly;
+      const btn = document.getElementById('pinned-filter-btn');
+      if (state.pinnedOnly) {
+        btn.classList.add('bg-amber/15', 'border-amber', 'text-amber-800');
+      } else {
+        btn.classList.remove('bg-amber/15', 'border-amber', 'text-amber-800');
+      }
+      renderAllViews();
+    }
+
+    function handleSearch(val) {
+      state.searchQuery = val.trim().toLowerCase();
+      document.getElementById('clear-search-btn').classList.toggle('hidden', !val);
+      renderAllViews();
+    }
+
+    function clearSearch() {
+      document.getElementById('global-search').value = '';
+      handleSearch('');
+    }
+
+    function resetFilters() {
+      state.selectedFolder = 'All';
+      state.selectedColor = 'all';
+      state.pinnedOnly = false;
+      document.getElementById('active-color-label').textContent = 'All';
+      document.getElementById('pinned-filter-btn').classList.remove('bg-amber/15', 'border-amber', 'text-amber-800');
+      clearSearch();
+      renderSidebar();
+      renderAllViews();
+    }
+
+    function toggleSidebar(forceState) {
+      const sidebar = document.getElementById('app-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const isOpen = !sidebar.classList.contains('-translate-x-full');
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : !isOpen;
+      
+      if (shouldOpen) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. FILTERING & RENDERING ALL VIEWS
+    // -----------------------------------------------------------------------
+    function getFilteredNotes() {
+      return state.notes
+        .filter(note => {
+          if (state.selectedFolder !== 'All' && note.folder !== state.selectedFolder) return false;
+          if (state.selectedColor !== 'all' && note.color !== state.selectedColor) return false;
+          if (state.pinnedOnly && !note.pinned) return false;
+          if (state.searchQuery) {
+            const q = state.searchQuery;
+            const inTitle = (note.title || '').toLowerCase().includes(q);
+            const inContent = (note.content || '').toLowerCase().includes(q);
+            const inTags = (note.tags || []).some(t => t.toLowerCase().includes(q));
+            const inTasks = (note.tasks || []).some(t => t.text.toLowerCase().includes(q));
+            return inTitle || inContent || inTags || inTasks;
+          }
+          return true;
+        })
+        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+    }
+
+    function renderAllViews() {
+      const filtered = getFilteredNotes();
+      
+      // Update summary text
+      const summaryEl = document.getElementById('active-filter-summary');
+      summaryEl.textContent = `Showing ${filtered.length} ${filtered.length === 1 ? 'note' : 'notes'}${state.selectedFolder !== 'All' ? ' in ' + state.selectedFolder : ''}`;
+
+      renderMasonryGrid(filtered);
+      renderTaskOrganizer();
+      renderPhotoGallery(filtered);
+      renderSidebar();
+      lucide.createIcons();
+    }
+
+    function renderMasonryGrid(notes) {
+      const container = document.getElementById('notes-masonry-container');
+      const emptyState = document.getElementById('empty-notes-state');
+
+      if (notes.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      container.innerHTML = notes.map(note => {
+        const theme = COLOR_THEMES.find(c => c.id === note.color) || COLOR_THEMES[0];
+        const tasks = note.tasks || [];
+        const completedCount = tasks.filter(t => t.done).length;
+
+        return `
+          <article 
+            onclick="openNoteEditor('${note.id}')"
+            style="background-color: ${theme.bg}; border-color: ${theme.border};"
+            class="masonry-item rounded-3xl border-2 shadow-sm hover:shadow-xl cursor-pointer overflow-hidden flex flex-col group"
+          >
+            ${note.coverPhoto ? `
+              <div class="relative h-40 w-full overflow-hidden img-fallback-bg">
+                <img 
+                  src="${note.coverPhoto}" 
+                  alt="${escapeHtml(note.title)}" 
+                  onerror="this.style.display='none'"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent"></div>
+                ${note.isAutoMeeting ? `
+                  <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-900/80 text-white backdrop-blur-md flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    AI SCRIBED
+                  </span>
+                ` : ''}
+              </div>
+            ` : ''}
+
+            <div class="p-5 space-y-3">
+              <!-- Top Metadata Row -->
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${theme.badgeBg}">
+                    ${escapeHtml(note.folder)}
+                  </span>
+                  ${!note.coverPhoto && note.isAutoMeeting ? `
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald/15 text-emerald-800">
+                      AI SCRIBED
+                    </span>
+                  ` : ''}
+                </div>
+
+                <button 
+                  onclick="event.stopPropagation(); toggleNotePin('${note.id}')" 
+                  title="${note.pinned ? 'Unpin note' : 'Pin note'}"
+                  class="p-1.5 rounded-xl transition-colors ${
+                    note.pinned ? 'bg-amber/20 text-amber-700' : 'text-slate-400 hover:bg-black/5 hover:text-slate-700'
+                  }"
+                >
+                  <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+
+              <!-- Title -->
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+                ${escapeHtml(note.title || 'Untitled Note')}
+              </h3>
+
+              <!-- Body Content Preview -->
+              <p class="text-xs sm:text-sm text-slate-700/90 whitespace-pre-line line-clamp-6 leading-relaxed">
+                ${escapeHtml(note.content)}
+              </p>
+
+              <!-- Embedded Interactive Checklists -->
+              ${tasks.length > 0 ? `
+                <div class="pt-2 space-y-1.5 border-t border-black/5" onclick="event.stopPropagation()">
+                  <div class="flex items-center justify-between text-[11px] font-bold text-slate-500">
+                    <span>Action Items</span>
+                    <span>${completedCount}/${tasks.length}</span>
+                  </div>
+                  ${tasks.slice(0, 3).map(task => `
+                    <label class="flex items-start gap-2 text-xs cursor-pointer group/task py-0.5">
+                      <input 
+                        type="checkbox" 
+                        ${task.done ? 'checked' : ''} 
+                        onchange="toggleTaskStatus('${note.id}', '${task.id}')"
+                        class="mt-0.5 rounded accent-violet cursor-pointer"
+                      />
+                      <span class="${task.done ? 'line-through text-slate-400' : 'text-slate-800 font-medium'} leading-snug">
+                        ${escapeHtml(task.text)}
+                      </span>
+                    </label>
+                  `).join('')}
+                  ${tasks.length > 3 ? `<div class="text-[11px] font-bold text-violet">+ ${tasks.length - 3} more tasks</div>` : ''}
+                </div>
+              ` : ''}
+
+              <!-- Tags & Footer -->
+              <div class="pt-2 flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1 flex-wrap">
+                  ${(note.tags || []).slice(0, 3).map(tag => `
+                    <span class="px-2 py-0.5 rounded-lg bg-white/80 border border-black/5 text-[10px] font-bold text-slate-600">
+                      #${escapeHtml(tag)}
+                    </span>
+                  `).join('')}
+                </div>
+                <span class="text-[11px] font-medium text-slate-400">${escapeHtml(note.updatedAt || 'Just now')}</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderTaskOrganizer() {
+      const openList = document.getElementById('open-tasks-list');
+      const doneList = document.getElementById('done-tasks-list');
+
+      const allTasks = [];
+      state.notes.forEach(note => {
+        (note.tasks || []).forEach(task => {
+          allTasks.push({
+            ...task,
+            noteId: note.id,
+            noteTitle: note.title,
+            noteColor: note.color,
+            folder: note.folder
+          });
+        });
+      });
+
+      const openTasks = allTasks.filter(t => !t.done);
+      const doneTasks = allTasks.filter(t => t.done);
+
+      document.getElementById('open-tasks-pill').textContent = openTasks.length;
+      document.getElementById('done-tasks-pill').textContent = doneTasks.length;
+
+      const renderTaskCard = (item) => {
+        const theme = COLOR_THEMES.find(c => c.id === item.noteColor) || COLOR_THEMES[0];
+        return `
+          <div class="p-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/60 hover:bg-white hover:shadow-sm transition-all flex items-start justify-between gap-3">
+            <label class="flex items-start gap-3 cursor-pointer flex-1">
+              <input 
+                type="checkbox" 
+                ${item.done ? 'checked' : ''} 
+                onchange="toggleTaskStatus('${item.noteId}', '${item.id}')"
+                class="mt-1 w-4 h-4 rounded accent-emerald cursor-pointer"
+              />
+              <div>
+                <div class="text-xs sm:text-sm font-bold ${item.done ? 'line-through text-slate-400' : 'text-slate-900'}">
+                  ${escapeHtml(item.text)}
+                </div>
+                <button onclick="openNoteEditor('${item.noteId}')" class="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 hover:text-violet">
+                  <span class="w-2 h-2 rounded-full" style="background-color: ${theme.accent};"></span>
+                  <span>From: ${escapeHtml(item.noteTitle)}</span>
+                </button>
+              </div>
+            </label>
+          </div>
+        `;
+      };
+
+      openList.innerHTML = openTasks.length 
+        ? openTasks.map(renderTaskCard).join('') 
+        : '<div class="text-xs text-slate-400 py-8 text-center">All caught up! Zero pending action items.</div>';
+
+      doneList.innerHTML = doneTasks.length 
+        ? doneTasks.map(renderTaskCard).join('') 
+        : '<div class="text-xs text-slate-400 py-8 text-center">Completed tasks will appear here.</div>';
+    }
+
+    function renderPhotoGallery(notes) {
+      const grid = document.getElementById('photo-gallery-grid');
+      const photoNotes = notes.filter(n => n.coverPhoto);
+
+      if (photoNotes.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-14 bg-white rounded-3xl border border-dashed border-slate-300">
+            <p class="text-sm font-bold text-slate-700">No visual photo notes in this filter yet.</p>
+            <p class="text-xs text-slate-500 mt-1">Open any note and click "Cover Photo" to attach curated editorial photography.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = photoNotes.map(note => {
+        const theme = COLOR_THEMES.find(c => c.id === note.color) || COLOR_THEMES[0];
+        return `
+          <div onclick="openNoteEditor('${note.id}')" class="group relative rounded-3xl overflow-hidden shadow-md hover:shadow-xl cursor-pointer h-72 img-fallback-bg">
+            <img src="${note.coverPhoto}" alt="${escapeHtml(note.title)}" onerror="this.style.display='none'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-transparent"></div>
+            <div class="absolute top-3.5 left-3.5 flex items-center gap-1.5">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-white/90 text-slate-900 backdrop-blur-md">
+                ${escapeHtml(note.folder)}
+              </span>
+            </div>
+            <div class="absolute bottom-0 inset-x-0 p-5 text-white">
+              <div class="w-8 h-1 rounded-full mb-2.5" style="background-color: ${theme.accent};"></div>
+              <h4 class="font-extrabold text-base sm:text-lg leading-snug line-clamp-2">${escapeHtml(note.title)}</h4>
+              <p class="text-xs text-white/80 line-clamp-2 mt-1">${escapeHtml(note.content)}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchView(viewName) {
+      state.currentView = viewName;
+      ['grid', 'tasks', 'gallery'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+        const tab = document.getElementById(`tab-${v}`);
+        if (v === viewName) {
+          tab.classList.add('bg-violet', 'text-white', 'shadow-sm');
+          tab.classList.remove('text-slate-600');
+        } else {
+          tab.classList.remove('bg-violet', 'text-white', 'shadow-sm');
+          tab.classList.add('text-slate-600');
+        }
+      });
+      renderAllViews();
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. QUICK CAPTURE BAR & TASK TOGGLES
+    // -----------------------------------------------------------------------
+    function renderQuickColorDots() {
+      const container = document.getElementById('quick-color-dots');
+      container.innerHTML = COLOR_THEMES.slice(1, 7).map(c => `
+        <button 
+          onclick="setQuickColor('${c.id}', '${c.accent}')" 
+          title="${c.name}"
+          class="w-4 h-4 rounded-full transition-transform hover:scale-125 ${state.quickNoteColor === c.id ? 'ring-2 ring-offset-1 ring-slate-800 scale-110' : ''}"
+          style="background-color: ${c.accent};"
+        ></button>
+      `).join('');
+    }
+
+    function setQuickColor(colorId, hex) {
+      state.quickNoteColor = colorId;
+      document.getElementById('quick-color-indicator').style.backgroundColor = hex;
+      renderQuickColorDots();
+    }
+
+    function saveQuickNote() {
+      const input = document.getElementById('quick-note-input');
+      const text = input.value.trim();
+      if (!text) {
+        openNoteEditor();
+        return;
+      }
+
+      const newNote = {
+        id: 'note-' + Date.now(),
+        title: text.length > 48 ? text.slice(0, 48) + '...' : text,
+        content: text,
+        folder: state.selectedFolder === 'All' ? 'Personal' : state.selectedFolder,
+        color: state.quickNoteColor,
+        coverPhoto: '',
+        pinned: false,
+        isAutoMeeting: false,
+        tags: ['quick-note'],
+        tasks: [],
+        updatedAt: 'Just now'
+      };
+
+      state.notes.unshift(newNote);
+      saveState();
+      input.value = '';
+      renderAllViews();
+      showToast('Colorful note added!', 'emerald');
+    }
+
+    function toggleNotePin(noteId) {
+      const note = state.notes.find(n => n.id === noteId);
+      if (!note) return;
+      note.pinned = !note.pinned;
+      saveState();
+      renderAllViews();
+      showToast(note.pinned ? 'Pinned to top' : 'Unpinned note', 'amber');
+    }
+
+    function toggleTaskStatus(noteId, taskId) {
+      const note = state.notes.find(n => n.id === noteId);
+      if (!note || !note.tasks) return;
+      const task = note.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      task.done = !task.done;
+      saveState();
+      renderAllViews();
+      if (task.done) showToast('Action item completed! 🎉', 'emerald');
+    }
+
+    function addStandaloneTask() {
+      const input = document.getElementById('new-standalone-task');
+      const text = input.value.trim();
+      if (!text) return;
+
+      let inboxNote = state.notes.find(n => n.title === '📌 Daily Action Checklist');
+      if (!inboxNote) {
+        inboxNote = {
+          id: 'note-inbox-' + Date.now(),
+          title: '📌 Daily Action Checklist',
+          content: 'Centralized personal and meeting tasks synced with your Action Organizer.',
+          folder: 'Personal',
+          color: 'emerald',
+          coverPhoto: '',
+          pinned: true,
+          isAutoMeeting: false,
+          tags: ['tasks', 'daily'],
+          tasks: [],
+          updatedAt: 'Just now'
+        };
+        state.notes.unshift(inboxNote);
+      }
+
+      inboxNote.tasks.unshift({
+        id: 't-' + Date.now(),
+        text,
+        done: false
+      });
+      input.value = '';
+      saveState();
+      renderAllViews();
+      showToast('Task added to Organizer', 'emerald');
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. AUTONOMOUS AI MEETING SCRIBE (LIVE MIC + SIMULATION + GEMINI AI)
+    // -----------------------------------------------------------------------
+    const SAMPLE_MEETING_LINES = [
+      "Alex (Product Lead): Thanks everyone for joining our Q4 design and launch sync. Let's review our top goals for ChromaNote.",
+      "Maya (Design): We tested the 8 vibrant color themes with users yesterday. Everyone loved the Sunset Coral and Electric Violet cards, especially with cover photos.",
+      "Liam (Engineering): The autonomous meeting scribe is running smoothly on Safari and Chrome. Audio capture latency is under 200 milliseconds.",
+      "Alex (Product Lead): Awesome. Let's decide on the release schedule—are we confident shipping next Wednesday morning?",
+      "Maya (Design): Yes! I'll finalize the onboarding illustrations and social preview banners by Friday afternoon.",
+      "Liam (Engineering): Agreed. I will run the final offline storage stress test on iOS Safari before Monday.",
+      "Sara (Marketing): I'll prepare the interactive product tour and send the press kit to our beta community on Tuesday."
+    ];
+
+    function openMeetingScribe(autoSimulate = false) {
+      const modal = document.getElementById('meeting-scribe-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+
+      if (autoSimulate) {
+        clearTranscript();
+        startSimulatedMeeting();
+      }
+    }
+
+    function closeMeetingScribe() {
+      stopScribeCapture();
+      const modal = document.getElementById('meeting-scribe-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function startTimer() {
+      stopTimer();
+      state.timerInterval = setInterval(() => {
+        state.elapsedSeconds++;
+        const mins = String(Math.floor(state.elapsedSeconds / 60)).padStart(2, '0');
+        const secs = String(state.elapsedSeconds % 60).padStart(2, '0');
+        document.getElementById('scribe-timer').textContent = `${mins}:${secs}`;
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function setScribeActiveUI(active, statusText, subText) {
+      const wave = document.getElementById('scribe-waveform');
+      const badge = document.getElementById('scribe-mic-badge');
+      const pill = document.getElementById('scribe-status-pill');
+      const sub = document.getElementById('scribe-substatus');
+      const stopBtn = document.getElementById('btn-stop-scribe');
+
+      if (active) {
+        wave.classList.remove('wave-paused');
+        badge.classList.add('pulse-ring');
+        pill.textContent = statusText || 'Listening';
+        sub.textContent = subText || 'Capturing conversation in real time...';
+        stopBtn.classList.remove('hidden');
+        startTimer();
+      } else {
+        wave.classList.add('wave-paused');
+        badge.classList.remove('pulse-ring');
+        pill.textContent = statusText || 'Paused';
+        sub.textContent = subText || 'Ready to synthesize into structured note';
+        stopBtn.classList.add('hidden');
+        stopTimer();
+      }
+    }
+
+    function startRealSpeechRecognition() {
+      stopScribeCapture();
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('Live browser speech API unavailable here—starting Simulated Meeting Demo!', 'amber');
+        startSimulatedMeeting();
+        return;
+      }
+
+      try {
+        const recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US';
+
+        const box = document.getElementById('scribe-transcript-box');
+        let baseText = box.value ? box.value + '\n' : '';
+
+        recognition.onstart = () => {
+          state.isRecording = true;
+          setScribeActiveUI(true, 'Live Mic On', 'Speak naturally—AI Scribe is transcribing...');
+        };
+
+        recognition.onresult = (event) => {
+          let interim = '';
+          let finalChunk = '';
+          for (let i = event.resultIndex; i < event.results.length; ++i) {
+            if (event.results[i].isFinal) {
+              finalChunk += event.results[i][0].transcript + '. ';
+            } else {
+              interim += event.results[i][0].transcript;
+            }
+          }
+          if (finalChunk) {
+            baseText += finalChunk;
+          }
+          box.value = baseText + interim;
+          box.scrollTop = box.scrollHeight;
+        };
+
+        recognition.onerror = (event) => {
+          stopScribeCapture();
+          showToast('Mic permission blocked or unavailable—try "Simulate Live Meeting"!', 'amber');
+        };
+
+        recognition.onend = () => {
+          if (state.isRecording) {
+            setScribeActiveUI(false, 'Captured', 'Click "Generate Structured AI Note" below');
+            state.isRecording = false;
+          }
+        };
+
+        state.recognition = recognition;
+        recognition.start();
+      } catch (err) {
+        showToast('Could not access microphone—launching simulation instead.', 'amber');
+        startSimulatedMeeting();
+      }
+    }
+
+    function startSimulatedMeeting() {
+      stopScribeCapture();
+      const box = document.getElementById('scribe-transcript-box');
+      if (!box.value.trim()) {
+        state.elapsedSeconds = 0;
+        document.getElementById('scribe-timer').textContent = '00:00';
+      }
+
+      setScribeActiveUI(true, 'AI Listening', 'Simulating live multi-speaker product meeting...');
+      let lineIndex = 0;
+      let wordIndex = 0;
+      let currentWords = SAMPLE_MEETING_LINES[0].split(' ');
+
+      state.simulationInterval = setInterval(() => {
+        if (lineIndex >= SAMPLE_MEETING_LINES.length) {
+          stopScribeCapture();
+          setScribeActiveUI(false, 'Meeting Complete', 'Transcript captured! Click Generate Structured AI Note.');
+          showToast('Meeting dialogue captured! Ready to auto-structure.', 'violet');
+          return;
+        }
+
+        if (wordIndex === 0 && box.value.length > 0) {
+          box.value += '\n\n';
+        }
+
+        box.value += (wordIndex === 0 ? '' : ' ') + currentWords[wordIndex];
+        box.scrollTop = box.scrollHeight;
+        wordIndex++;
+
+        if (wordIndex >= currentWords.length) {
+          lineIndex++;
+          wordIndex = 0;
+          if (lineIndex < SAMPLE_MEETING_LINES.length) {
+            currentWords = SAMPLE_MEETING_LINES[lineIndex].split(' ');
+          }
+        }
+      }, 110);
+    }
+
+    function stopScribeCapture() {
+      state.isRecording = false;
+      if (state.recognition) {
+        try { state.recognition.stop(); } catch (e) {}
+        state.recognition = null;
+      }
+      if (state.simulationInterval) {
+        clearInterval(state.simulationInterval);
+        state.simulationInterval = null;
+      }
+      setScribeActiveUI(false, 'Ready', 'Transcript ready for AI structuring');
+    }
+
+    function clearTranscript() {
+      stopScribeCapture();
+      state.elapsedSeconds = 0;
+      document.getElementById('scribe-timer').textContent = '00:00';
+      document.getElementById('scribe-transcript-box').value = '';
+    }
+
+    async function synthesizeMeetingNotes() {
+      stopScribeCapture();
+      const transcript = document.getElementById('scribe-transcript-box').value.trim();
+      if (!transcript) {
+        showToast('Please record, simulate, or paste a meeting transcript first.', 'coral');
+        return;
+      }
+
+      const loadingEl = document.getElementById('scribe-ai-loading');
+      const btn = document.getElementById('btn-synthesize-meeting');
+      loadingEl.classList.remove('hidden');
+      btn.disabled = true;
+
+      let structured = null;
+
+      // Attempt Gemini API Structured Extraction with exponential backoff
+      try {
+        structured = await callGeminiMeetingExtractor(transcript);
+      } catch (err) {
+        structured = localHeuristicMeetingExtractor(transcript);
+      }
+
+      loadingEl.classList.add('hidden');
+      btn.disabled = false;
+
+      const randomPhoto = CURATED_PHOTOS[Math.floor(Math.random() * CURATED_PHOTOS.length)].url;
+      const vividColors = ['violet', 'coral', 'cyan', 'emerald', 'indigo'];
+      const chosenColor = vividColors[Math.floor(Math.random() * vividColors.length)];
+
+      const formattedBody = [
+        `✨ EXECUTIVE SUMMARY\n${structured.summary}`,
+        structured.takeaways.length ? `📌 KEY TAKEAWAYS\n${structured.takeaways.map(t => `• ${t}`).join('\n')}` : '',
+        structured.decisions.length ? `✅ DECISIONS MADE\n${structured.decisions.map(d => `• ${d}`).join('\n')}` : ''
+      ].filter(Boolean).join('\n\n');
+
+      const newMeetingNote = {
+        id: 'note-' + Date.now(),
+        title: `🎙️ ${structured.title}`,
+        content: formattedBody,
+        folder: 'Meetings',
+        color: chosenColor,
+        coverPhoto: randomPhoto,
+        pinned: true,
+        isAutoMeeting: true,
+        tags: ['ai-scribed', 'meeting', ...(structured.tags || [])].slice(0, 4),
+        tasks: (structured.actionItems || []).map((item, idx) => ({
+          id: `t-${Date.now()}-${idx}`,
+          text: item,
+          done: false
+        })),
+        updatedAt: 'Just now'
+      };
+
+      state.notes.unshift(newMeetingNote);
+      saveState();
+      clearTranscript();
+      closeMeetingScribe();
+      state.selectedFolder = 'All';
+      switchView('grid');
+      showToast('✨ AI Meeting Note created & tasks synced!', 'emerald');
+    }
+
+    async function callGeminiMeetingExtractor(transcript) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const payload = {
+        contents: [{
+          parts: [{
+            text: `Analyze this meeting transcript and extract a concise title, an executive summary, key takeaways, decisions made, specific action items (with owner names if mentioned), and 2 short topic tags.\n\nTranscript:\n${transcript}`
+          }]
+        }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              title: { type: "STRING" },
+              summary: { type: "STRING" },
+              takeaways: { type: "ARRAY", items: { type: "STRING" } },
+              decisions: { type: "ARRAY", items: { type: "STRING" } },
+              actionItems: { type: "ARRAY", items: { type: "STRING" } },
+              tags: { type: "ARRAY", items: { type: "STRING" } }
+            },
+            required: ["title", "summary", "takeaways", "decisions", "actionItems", "tags"]
+          }
+        }
+      };
+
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) throw new Error('API status ' + response.status);
+          const result = await response.json();
+          const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (jsonText) {
+            return JSON.parse(jsonText);
+          }
+          throw new Error('Empty response');
+        } catch (err) {
+          if (attempt === delays.length) throw err;
+          await new Promise(r => setTimeout(r, delays[attempt]));
+        }
+      }
+    }
+
+    function localHeuristicMeetingExtractor(transcript) {
+      const lines = transcript.split(/\n+/).map(l => l.trim()).filter(Boolean);
+      const sentences = transcript.split(/[.!?]+/).map(s => s.trim()).filter(s => s.length > 12);
+
+      const actionItems = [];
+      const decisions = [];
+      const takeaways = [];
+
+      sentences.forEach(s => {
+        const lower = s.toLowerCase();
+        if (/\b(will|i'll|we'll|todo|action|need to|finalize|prepare|send|run|ship)\b/.test(lower)) {
+          actionItems.push(s.replace(/^[A-Za-z\s()]+:\s*/, ''));
+        } else if (/\b(decide|decided|agreed|confirmed|approved|launch date)\b/.test(lower)) {
+          decisions.push(s.replace(/^[A-Za-z\s()]+:\s*/, ''));
+        } else if (takeaways.length < 3) {
+          takeaways.push(s.replace(/^[A-Za-z\s()]+:\s*/, ''));
+        }
+      });
+
+      if (actionItems.length === 0) {
+        actionItems.push('Follow up on key discussion points and share recap with team');
+      }
+      if (decisions.length === 0) {
+        decisions.push('Aligned on next steps and project priorities');
+      }
+
+      const firstTopic = (lines[0] || 'Team Sync').replace(/^[A-Za-z\s()]+:\s*/, '').slice(0, 46);
+      return {
+        title: `Meeting Recap: ${firstTopic}...`,
+        summary: sentences.slice(0, 2).join('. ') + '.',
+        takeaways: takeaways.slice(0, 3),
+        decisions: decisions.slice(0, 3),
+        actionItems: actionItems.slice(0, 4),
+        tags: ['recap', 'team-sync']
+      };
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. RICH NOTE EDITOR & AI MAGIC ORGANIZE
+    // -----------------------------------------------------------------------
+    function renderCuratedPhotoOptions() {
+      const container = document.getElementById('curated-photo-options');
+      container.innerHTML = CURATED_PHOTOS.map(photo => `
+        <button 
+          onclick="selectEditorCover('${photo.url}')" 
+          class="group relative h-14 rounded-xl overflow-hidden border-2 border-transparent hover:border-violet focus:border-violet transition-all img-fallback-bg"
+          title="${photo.label}"
+        >
+          <img src="${photo.url}" alt="${photo.label}" onerror="this.style.display='none'" class="w-full h-full object-cover group-hover:scale-110 transition-transform" />
+          <span class="absolute inset-x-0 bottom-0 bg-black/55 text-white text-[9px] font-bold truncate px-1 py-0.5">${photo.label}</span>
+        </button>
+      `).join('');
+    }
+
+    function renderEditorColorSwatches() {
+      const container = document.getElementById('editor-color-swatches');
+      container.innerHTML = COLOR_THEMES.map(c => `
+        <button 
+          onclick="setEditorColor('${c.id}')" 
+          title="${c.name}"
+          class="w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 ${
+            state.editorColor === c.id ? 'border-slate-900 scale-110 shadow-sm' : 'border-black/15'
+          }"
+          style="background-color: ${c.id === 'white' ? '#F8FAFC' : c.accent};"
+        ></button>
+      `).join('');
+    }
+
+    function openNoteEditor(noteId = null) {
+      state.editingNoteId = noteId;
+      const modal = document.getElementById('note-editor-modal');
+      const deleteBtn = document.getElementById('editor-delete-btn');
+      document.getElementById('photo-picker-drawer').classList.add('hidden');
+
+      if (noteId) {
+        const note = state.notes.find(n => n.id === noteId);
+        if (!note) return;
+        document.getElementById('editor-title').value = note.title || '';
+        document.getElementById('editor-content').value = note.content || '';
+        document.getElementById('editor-folder').value = note.folder || 'Personal';
+        document.getElementById('editor-tags').value = (note.tags || []).join(', ');
+        state.editorPinned = !!note.pinned;
+        state.editorTasks = JSON.parse(JSON.stringify(note.tasks || []));
+        setEditorColor(note.color || 'white');
+        if (note.coverPhoto) {
+          selectEditorCover(note.coverPhoto);
+        } else {
+          removeEditorCover();
+        }
+        deleteBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('editor-title').value = '';
+        document.getElementById('editor-content').value = '';
+        document.getElementById('editor-folder').value = state.selectedFolder === 'All' ? 'Personal' : state.selectedFolder;
+        document.getElementById('editor-tags').value = '';
+        state.editorPinned = false;
+        state.editorTasks = [];
+        setEditorColor('violet');
+        removeEditorCover();
+        deleteBtn.classList.add('hidden');
+      }
+
+      updateEditorPinUI();
+      renderEditorTasks();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeNoteEditor() {
+      const modal = document.getElementById('note-editor-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      state.editingNoteId = null;
+    }
+
+    function setEditorColor(colorId) {
+      state.editorColor = colorId;
+      const theme = COLOR_THEMES.find(c => c.id === colorId) || COLOR_THEMES[0];
+      const shell = document.getElementById('editor-card-shell');
+      shell.style.backgroundColor = theme.bg;
+      renderEditorColorSwatches();
+    }
+
+    function togglePhotoPicker() {
+      document.getElementById('photo-picker-drawer').classList.toggle('hidden');
+    }
+
+    function selectEditorCover(url) {
+      state.editorCoverPhoto = url;
+      const wrap = document.getElementById('editor-cover-preview');
+      const img = document.getElementById('editor-cover-img');
+      img.style.display = 'block';
+      img.src = url;
+      wrap.classList.remove('hidden');
+    }
+
+    function removeEditorCover() {
+      state.editorCoverPhoto = '';
+      document.getElementById('editor-cover-preview').classList.add('hidden');
+    }
+
+    function toggleEditorPin() {
+      state.editorPinned = !state.editorPinned;
+      updateEditorPinUI();
+    }
+
+    function updateEditorPinUI() {
+      const btn = document.getElementById('editor-pin-btn');
+      if (state.editorPinned) {
+        btn.classList.add('bg-amber/20', 'border-amber', 'text-amber-800');
+      } else {
+        btn.classList.remove('bg-amber/20', 'border-amber', 'text-amber-800');
+      }
+    }
+
+    function renderEditorTasks() {
+      const list = document.getElementById('editor-tasks-list');
+      if (state.editorTasks.length === 0) {
+        list.innerHTML = '<div class="text-[11px] text-slate-400">No tasks linked yet. Add one above or use AI Magic Organize.</div>';
+        return;
+      }
+      list.innerHTML = state.editorTasks.map((t, idx) => `
+        <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-slate-200/70">
+          <label class="flex items-center gap-2 text-xs cursor-pointer flex-1">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="state.editorTasks[${idx}].done = !state.editorTasks[${idx}].done; renderEditorTasks();" class="rounded accent-violet" />
+            <span class="${t.done ? 'line-through text-slate-400' : 'text-slate-800 font-medium'}">${escapeHtml(t.text)}</span>
+          </label>
+          <button onclick="state.editorTasks.splice(${idx}, 1); renderEditorTasks();" class="text-slate-400 hover:text-coral">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function addEditorTask() {
+      const input = document.getElementById('editor-new-task-input');
+      const text = input.value.trim();
+      if (!text) return;
+      state.editorTasks.push({
+        id: 't-' + Date.now(),
+        text,
+        done: false
+      });
+      input.value = '';
+      renderEditorTasks();
+    }
+
+    async function aiMagicOrganizeNote() {
+      const titleInput = document.getElementById('editor-title');
+      const contentInput = document.getElementById('editor-content');
+      const rawText = `${titleInput.value}\n${contentInput.value}`.trim();
+
+      if (!rawText) {
+        showToast('Write a few rough thoughts first so AI can organize them!', 'amber');
+        return;
+      }
+
+      const btn = document.getElementById('btn-ai-magic-organize');
+      const originalHtml = btn.innerHTML;
+      btn.innerHTML = `<span class="w-3.5 h-3.5 border-2 border-violet border-t-transparent rounded-full animate-spin"></span><span>Organizing...</span>`;
+      btn.disabled = true;
+
+      try {
+        const result = await callGeminiMeetingExtractor(rawText);
+        if (!titleInput.value.trim()) titleInput.value = result.title;
+        contentInput.value = [
+          `✨ OVERVIEW\n${result.summary}`,
+          result.takeaways.length ? `📌 KEY POINTS\n${result.takeaways.map(t => `• ${t}`).join('\n')}` : ''
+        ].filter(Boolean).join('\n\n');
+
+        (result.actionItems || []).forEach((item, i) => {
+          state.editorTasks.push({ id: `t-${Date.now()}-${i}`, text: item, done: false });
+        });
+        renderEditorTasks();
+
+        const existingTags = document.getElementById('editor-tags').value.split(',').map(t => t.trim()).filter(Boolean);
+        const mergedTags = Array.from(new Set([...existingTags, ...(result.tags || [])]));
+        document.getElementById('editor-tags').value = mergedTags.join(', ');
+        showToast('AI polished your note & extracted tasks!', 'violet');
+      } catch (e) {
+        // Smart local fallback polish
+        const fallback = localHeuristicMeetingExtractor(rawText);
+        if (!titleInput.value.trim()) titleInput.value = fallback.title;
+        contentInput.value = `✨ ORGANIZED NOTES\n${fallback.takeaways.map(t => `• ${t}`).join('\n')}`;
+        fallback.actionItems.forEach((item, i) => {
+          state.editorTasks.push({ id: `t-${Date.now()}-${i}`, text: item, done: false });
+        });
+        renderEditorTasks();
+        showToast('Note structured & action items extracted!', 'violet');
+      } finally {
+        btn.innerHTML = originalHtml;
+        btn.disabled = false;
+        lucide.createIcons();
+      }
+    }
+
+    function saveNoteFromEditor() {
+      const title = document.getElementById('editor-title').value.trim() || 'Untitled Colorful Note';
+      const content = document.getElementById('editor-content').value.trim();
+      const folder = document.getElementById('editor-folder').value;
+      const tags = document.getElementById('editor-tags').value
+        .split(',')
+        .map(t => t.trim().replace(/^#/, ''))
+        .filter(Boolean);
+
+      if (state.editingNoteId) {
+        const note = state.notes.find(n => n.id === state.editingNoteId);
+        if (note) {
+          note.title = title;
+          note.content = content;
+          note.folder = folder;
+          note.color = state.editorColor;
+          note.coverPhoto = state.editorCoverPhoto;
+          note.pinned = state.editorPinned;
+          note.tags = tags;
+          note.tasks = state.editorTasks;
+          note.updatedAt = 'Just now';
+        }
+        showToast('Note updated!', 'violet');
+      } else {
+        state.notes.unshift({
+          id: 'note-' + Date.now(),
+          title,
+          content,
+          folder,
+          color: state.editorColor,
+          coverPhoto: state.editorCoverPhoto,
+          pinned: state.editorPinned,
+          isAutoMeeting: false,
+          tags,
+          tasks: state.editorTasks,
+          updatedAt: 'Just now'
+        });
+        showToast('New note saved!', 'emerald');
+      }
+
+      saveState();
+      closeNoteEditor();
+      renderAllViews();
+    }
+
+    function deleteCurrentNote() {
+      if (!state.editingNoteId) return;
+      state.notes = state.notes.filter(n => n.id !== state.editingNoteId);
+      saveState();
+      closeNoteEditor();
+      renderAllViews();
+      showToast('Note deleted', 'coral');
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. EXPORT & UTILITIES
+    // -----------------------------------------------------------------------
+    function exportNotesJSON() {
+      const dataStr = JSON.stringify(state.notes, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `chromanote-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON downloaded!', 'indigo');
+    }
+
+    function showToast(message, accent = 'violet') {
+      const container = document.getElementById('toast-container');
+      const colorMap = {
+        violet: 'bg-slate-900 border-violet text-white',
+        emerald: 'bg-slate-900 border-emerald text-white',
+        coral: 'bg-slate-900 border-coral text-white',
+        amber: 'bg-slate-900 border-amber text-white',
+        indigo: 'bg-slate-900 border-indigo text-white'
+      };
+      const dotMap = {
+        violet: 'bg-violet',
+        emerald: 'bg-emerald',
+        coral: 'bg-coral',
+        amber: 'bg-amber',
+        indigo: 'bg-indigo'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border-l-4 shadow-xl text-xs sm:text-sm font-bold transition-all duration-300 ${colorMap[accent] || colorMap.violet}`;
+      toast.innerHTML = `
+        <span class="w-2.5 h-2.5 rounded-full shrink-0 ${dotMap[accent] || dotMap.violet}"></span>
+        <span>${escapeHtml(message)}</span>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Boot App
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
